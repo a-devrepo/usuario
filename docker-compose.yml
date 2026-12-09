@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: usuario-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dbusuario
+      POSTGRES_USER: devuser
+      POSTGRES_PASSWORD: devuser@2026
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devuser -d dbusuario"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-usuario-network
+
+  usuario:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: usuario-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/dbusuario
+      SPRING_DATASOURCE_USERNAME: devuser
+      SPRING_DATASOURCE_PASSWORD: devuser@2026
+      SERVER_PORT: 8081
+    ports:
+      - "8081:8081"
+    networks:
+      - app-usuario-network
+
+volumes:
+  postgres_data:
+
+networks:
+  app-usuario-network:
+    driver: bridge
